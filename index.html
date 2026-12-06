@@ -647,7 +647,7 @@ function monthLbl(d) { return d.getFullYear()+'年'+MONTHS[d.getMonth()]; }
 // ========== PERSIST ==========
 // GAS URLを直接埋め込み（管理者が変更するだけで全員に反映）
 // ↓ 東京用スプレッドシートに紐づくGASのデプロイURL（…/exec）を ' ' の間に貼る
-const FIXED_GAS_URL = '';
+const FIXED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwPuyRQQhyk3VIs6pcdRH9Cp1hheRdNaryyAGPwwDGo3Imd1ZIwRhBZRWyB8AwZMX9-/exec';
 
 function save() {
   localStorage.setItem('costk_url', GAS_URL);
@@ -1129,7 +1129,7 @@ async function submitKanryo() {
 }
 
 // 東京用DiscordのWebhook URL を ' ' の間に貼る（空のままならDiscordには送らない）
-const DISCORD_WEBHOOK = '';
+const DISCORD_WEBHOOK = 'https://discord.com/api/webhooks/1579036372398903298/MLtg7gmZB9GZsw10xTNIUQ51ut2W9sVFYUm7VWGCLoUSuIRhT1fC_8NPhW7IqPomt8u7';
 
 async function sendDiscord(message) {
   if (!DISCORD_WEBHOOK) return;
