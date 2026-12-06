@@ -530,12 +530,52 @@ select.form-control { -webkit-appearance: none; }
       <input class="form-control" id="taikkin-time" type="time">
     </div>
     <div class="form-group">
-      <label class="form-label">休憩時間（分）</label>
-      <input class="form-control" id="taikkin-kyukei" type="number" placeholder="0" inputmode="numeric">
+      <label class="form-label">休憩時間（分）<span style="font-weight:400;color:#8e8e93">　☕ボタンの記録から自動</span></label>
+      <input class="form-control" id="taikkin-kyukei" type="number" placeholder="0" inputmode="numeric" readonly style="background:#f2f2f7">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">交通費（円）</label>
+        <input class="form-control" id="taikkin-transport" type="number" placeholder="0" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">パーキング代（円）</label>
+        <input class="form-control" id="taikkin-parking" type="number" placeholder="0" inputmode="numeric">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">通勤距離（km）</label>
+        <input class="form-control" id="taikkin-commute" type="number" placeholder="0" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label class="form-label">業務距離（km）</label>
+        <input class="form-control" id="taikkin-distance" type="number" placeholder="0" inputmode="decimal">
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin:-6px 0 12px;line-height:1.5">
+      通勤＝自宅(倉庫)→最初の現場＋最後の現場→自宅(倉庫)<br>業務＝現場→現場、買い出しなど仕事中の移動
     </div>
     <div class="form-group">
-      <label class="form-label">交通費（円）</label>
-      <input class="form-control" id="taikkin-transport" type="number" placeholder="0" inputmode="numeric">
+      <label class="form-label">経費（円）</label>
+      <input class="form-control" id="taikkin-bihin" type="number" placeholder="0" inputmode="numeric" oninput="toggleBihinDetail()">
+    </div>
+    <div class="form-row" id="taikkin-bihin-detail" style="display:none">
+      <div class="form-group">
+        <label class="form-label">経費カテゴリ</label>
+        <select class="form-control" id="taikkin-bihin-category">
+          <option value="コインランドリー">コインランドリー</option>
+          <option value="消耗品">消耗品</option>
+          <option value="その他雑費">その他雑費</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">レシート有無</label>
+        <select class="form-control" id="taikkin-bihin-receipt">
+          <option value="あり">あり</option>
+          <option value="なし">なし</option>
+        </select>
+      </div>
     </div>
     <div class="form-group">
       <label class="form-label">備考</label>
@@ -546,7 +586,6 @@ select.form-control { -webkit-appearance: none; }
   </div>
 </div>
 
-<!-- リンク設定モーダル -->
 <!-- PIN確認モーダル -->
 <div class="modal-bg" id="m-pin">
   <div class="modal-sheet">
@@ -1166,16 +1205,34 @@ async function submitKyukeiEnd() {
   } catch(e) { toast('❌ 通信エラー', 3000); } finally { hideLoading(); }
 }
 
+function toggleBihinDetail() {
+  const val = parseFloat(document.getElementById('taikkin-bihin').value) || 0;
+  document.getElementById('taikkin-bihin-detail').style.display = val > 0 ? 'grid' : 'none';
+}
+
 async function submitTaikkin() {
   const time     = document.getElementById('taikkin-time').value || nowTime();
   const kyukei   = parseInt(document.getElementById('taikkin-kyukei').value) || 0;
   const transport= parseFloat(document.getElementById('taikkin-transport').value) || 0;
+  const parking  = parseFloat(document.getElementById('taikkin-parking').value) || 0;
+  const distance = parseFloat(document.getElementById('taikkin-distance').value) || 0;  // 業務距離
+  const commute  = parseFloat(document.getElementById('taikkin-commute').value)  || 0;  // 通勤距離
+  const bihin    = parseFloat(document.getElementById('taikkin-bihin').value) || 0;
+  const bihinCategory = bihin > 0 ? document.getElementById('taikkin-bihin-category').value : '';
+  const bihinReceipt  = bihin > 0 ? document.getElementById('taikkin-bihin-receipt').value : '';
   const memo     = document.getElementById('taikkin-memo').value;
+  // 打ち忘れ防止：通勤距離と業務距離は、片方だけ入れて退勤できない（ない方は0を入れる）
+  const commuteRaw  = document.getElementById('taikkin-commute').value.trim();
+  const distanceRaw = document.getElementById('taikkin-distance').value.trim();
+  if ((commuteRaw === '') !== (distanceRaw === '')) {
+    toast('⚠️ 通勤距離と業務距離は、両方入力してください（ない方は0）', 4000);
+    return;
+  }
   showLoading('退勤を記録中...');
   try {
-    const res = await gasPost({ type:'kintai', staff:currentStaff, date:today(), kind:'退勤', time, kyukei, transport, memo });
+    const res = await gasPost({ type:'kintai', staff:currentStaff, date:today(), kind:'退勤', time, kyukei, transport, parking, distance, commute, bihin, bihinCategory, bihinReceipt, memo });
     if (res.ok) {
-      todayLog.push({ kind:'退勤', time, kyukei, transport, memo, date:today() });
+      todayLog.push({ kind:'退勤', time, kyukei, transport, parking, distance, commute, bihin, bihinCategory, bihinReceipt, memo, date:today() });
       save(); closeModal('m-taikkin'); renderHome();
       toast('✅ 退勤を記録しました。お疲れさまでした！', 3000);
       await sendDiscord(`━━━━━━━━━━━━\n🟥 退勤\n👤 名前：${currentStaff}\n🕐 時刻：${time}\n━━━━━━━━━━━━`);
